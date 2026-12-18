@@ -12,6 +12,7 @@ import maestro.MaestroException
 import maestro.device.Device
 import maestro.cli.report.FlowAIOutput
 import maestro.cli.report.TestDebugReporter
+import maestro.cli.report.suite.SuiteReportPublisher
 import maestro.cli.runner.resultview.AnsiResultView
 import maestro.cli.runner.resultview.ResultView
 import maestro.cli.runner.resultview.UiState
@@ -68,6 +69,7 @@ object TestRunner {
 
         // Per-flow folder ArtifactsGenerator writes the bundle into (see BundleLayout).
         val flowDir = TestDebugReporter.createFlowDir(debugOutputPath, flowName)
+        val startedAtMs = System.currentTimeMillis()
 
         val result = runCatching(resultView, maestro) {
             runBlocking {
@@ -89,6 +91,16 @@ object TestRunner {
         TestDebugReporter.saveSuggestions(outputs = listOf(aiOutput), path = debugOutputPath)
 
         debugOutput.exception?.let { printFlowError(it) }
+
+        val durationMs = System.currentTimeMillis() - startedAtMs
+        val reportDebugOutput = result.get()?.debugOutput ?: debugOutput
+        SuiteReportPublisher.publishAfterRun(
+            suiteFile = flowFile,
+            debugOutput = reportDebugOutput,
+            searchRoots = listOf(flowDir.toFile(), debugOutputPath.toFile()),
+            startedAtMs = startedAtMs,
+            durationMs = durationMs,
+        )
 
         return if (result.get()?.success == true) 0 else 1
     }

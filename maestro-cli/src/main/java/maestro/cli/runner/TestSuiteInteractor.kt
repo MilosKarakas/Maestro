@@ -9,6 +9,7 @@ import maestro.cli.report.SingleScreenFlowAIOutput
 import maestro.cli.report.FlowAIOutput
 import maestro.cli.report.TestDebugReporter
 import maestro.cli.report.TestSuiteReporter
+import maestro.cli.report.suite.SuiteReportPublisher
 import maestro.cli.util.FileUtils.toCwdRelativeOrAbsoluteString
 import maestro.cli.util.PrintUtils
 import maestro.cli.view.ErrorViewUtils
@@ -225,6 +226,14 @@ class TestSuiteInteractor(
                 shardIndex = shardIndex,
                 error = debugOutput.exception?.message,
             )
+        )
+
+        SuiteReportPublisher.publishAfterRun(
+            suiteFile = flowFile,
+            debugOutput = debugOutput,
+            searchRoots = listOf(flowDir.toFile(), debugOutputPath.toFile()),
+            startedAtMs = flowStartTime,
+            durationMs = flowTimeMillis,
         )
 
         // Extract step information if captureSteps is enabled
